@@ -1,0 +1,11 @@
+///$tab 100 - DOSSIER
+DOSSIER:
+LOAD
+    DOS_PK                     as %key_dossier,
+    DOS_TMA_FK                 as %Key_type_matière,
+//     DOS_USR_FK                 as %key_user,
+    DOS_ACTE_ATTAQUE           as "Dossier acte attaque",
+    DOS_ACTE_ATTAQUE_NORM      as "Dossier acte attaque normalisé", 
+    DOS_CRE_DATE               as "Dossier creation date"    
+FROM [$(vQVDPath_Extract)/DOSSIER.qvd]
+(qvd);

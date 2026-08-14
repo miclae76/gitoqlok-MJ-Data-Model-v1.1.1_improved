@@ -1,0 +1,17 @@
+///$tab 010 - Variables
+// ---- SECTION VARIABLES ----
+SET vReloadDate     = Today();
+SET vReloadTime     = Now();
+LET vReloadTimestamp = Timestamp(Now(), 'YYYY-MM-DD hh:mm:ss');
+
+
+// ---- PATH VARIABLES ----
+SET vRoot                        = 'lib://MJ_MJGV_Folder';
+SET vQVDPath_Extract             = '$(vRoot)/1-QVD/1-Extract';
+SET vQVDPath_Transform           = '$(vRoot)/1-QVD/2-Transform';
+SET vEnv                         = 'TEST'; //values can be: DEV/TEST/PROD. must change base on the env especially for section access
+
+
+
+
+TRACE ===== RELOAD START: $(vReloadTimestamp) =====;

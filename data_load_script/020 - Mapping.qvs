@@ -1,0 +1,106 @@
+///$tab 020 - Mapping
+// =====================================================================================
+// MAPPING TABLES
+// =====================================================================================
+
+
+// User Name
+Map_User_Name:
+Mapping LOAD
+    USR_PK,
+    USR_NOM     
+FROM [$(vQVDPath_Extract)/USER.qvd] (qvd);
+
+// =====================================================================================
+// Map to translate technical database statuses to clean front-end labels
+Map_Statut_Affaire:
+MAPPING LOAD * INLINE [
+    ID              | Value
+    STA_INTRO       | Introduite
+    STA_EN_COURS    | En cours
+    STA_FIX_PLAID   | Fixée pour plaidoirie
+    STA_FIX_CTRL    | Fixée pour contrôle
+    STA_PRISE_DELIB | Prise en délibéré
+    STA_SUSPENDUE   | Suspendue
+    STA_JUGEE       | Jugée
+    STA_FORCE_JUGEE | Force de chose jugée
+    STA_ABANDONEE   | Abandonnée
+    STA_SUPPRIMEE   | Supprimée
+    STA_FIX_DESIS   | Fixée pour désistement
+    STA_FIX_CDC     | Fixée pour chambre du conseil
+] (delimiter is '|');
+
+
+// =====================================================================================
+// Map to translate technical decision database values to clean front-end labels
+Map_Decision_Affaire:
+MAPPING LOAD * INLINE [
+    DBValeur                  | Label_front
+    GAIN_CAUSE                | Gain de cause
+    REFORM_PART               | Réformation partielle
+    AFF_DEBOUTEE              | Affaire déboutée
+    ANNUL_STATUT              | Annulation et octroi d'un statut
+    IRRECEVABLE               | Irrecevable
+    MANIF_INFONDE             | Manifestement infondé
+    DESISTEMENT               | Désistement
+    ANNULE_DECISION           | Annule la décision
+    ANNULE_PART_DECISION      | Annule partiellement la décision
+    CONFIRME_DECISION         | Confirme la décision
+    CONFIRME_JUGEMENT         | Confirme le jugement
+    OBT_SUR_S_EXECUTION       | Obtention d'un sursis à exécution
+    OBT_M_SAUVEGARDE          | Obtention d'une mesure de sauvegarde
+    RADIATION                 | Radiation
+    REFORME_DECISION          | Réforme la décision
+    REFORME_JUGEMENT          | Réforme le jugement
+    REFORME_P_JUGEMENT        | Réforme partiellement le jugement
+] (delimiter is '|');
+
+
+// =====================================================================================
+// Map to translate technical intance d'affaire to clean front-end labels
+Map_Instance_affair:
+MAPPING LOAD * INLINE [
+    DBValeur        | Label_front
+    COUR_CONSTITU   | Cour constitutionnelle
+    COUR_EUROP      | Cour européenne
+] (delimiter is '|');
+
+
+// =====================================================================================
+// Map to translate technical role etat to clean front-end labels
+Map_Role_Etat:
+MAPPING LOAD * INLINE [
+    DBValeur       | Label_front
+    PARTIE_REQ     | Partie requérante
+    PARTIE_DEF     | Partie défenderesse
+    PARTIE_APPEL   | Partie appelante
+    PARTIE_INTIM   | Partie intimée
+] (delimiter is '|');
+
+// Map to translate technical procedure types to clean front-end labels
+Map_Type_Procedure:
+MAPPING LOAD * INLINE [
+    DBValeur          | Label_front
+    PROC_FOND         | Procédure au fond
+    PROC_APPEL        | Procédure en appel
+    PROC_REFERE       | Procédure en référé
+    EOI_PROC_FOND     | EOI – Procédure au fond
+    EOI_PROC_APPEL    | EOI – Procédure en appel
+    EOI_PROC_REFERE   | EOI – Référé
+] (delimiter is '|');
+
+
+
+// $(vEnv)
+// TEST/QUAL/PROD
+// DEV/TEST/PROD
+
+Env_Role:
+MAPPING LOAD * INLINE [
+Rôle_MJGVT     | Rôle_Qlik
+TEST           | TEST
+DEV            | QUAL
+PROD           | PROD
+] (delimiter is '|');
+
+LET vEnv_Role = ApplyMap('Env_Role', '$(vEnv)');

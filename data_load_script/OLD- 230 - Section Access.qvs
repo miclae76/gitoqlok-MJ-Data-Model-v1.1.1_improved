@@ -1,0 +1,142 @@
+///$tab OLD- 230 - Section Access
+// SECTION ACCESS;
+// Load all users from the user table, their role and entity ID
+Access_Users:
+LOAD
+    'USER'                                 as ACCESS,
+    'GOUV\'&Upper("IAM utilisateur")       as USERID,
+    "Rôle utilisateur"&'_$(vEnv)'          as Role_MJGVT,
+     %key_entite                           as OwnEntity      // the user's own entity, from the user table
+Resident USER;
+
+// ----------------------------------------------------------------
+// Mapping role -> Qlik ACCESS level (USER/ADMIN)
+// ----------------------------------------------------------------
+
+
+Left Join (Access_Users)
+LOAD
+    "Rôle(s) MJGVT"&'$(vEnv)'                        as Role_MJGVT,
+    "Rôle(s) Qlik"&'$(vEnv_Role)'                    as Role_QlikSense,
+    "Simplify Role"                                  as Simplify_Role
+FROM [lib://AttachedFiles/Mapping Role.xlsx]
+(ooxml, embedded labels, table is Sheet1);
+
+
+
+
+
+// ----------------------------------------------------------------
+// Entity reference table with fiscal flag
+// ----------------------------------------------------------------
+Access_EntityRef:
+LOAD
+    %key_entite     as ENTITY,
+    "Nom Entite"    as Nom_Entite,
+    'Y'             as IsFiscale
+Resident ENTITE;
+
+// ----------------------------------------------------------------
+// First set — Agent: access to own entity only
+// ----------------------------------------------------------------
+Access_Agent:
+LOAD
+    ACCESS,
+    USERID,
+    OwnEntity as %Section_Access_Entity_1
+RESIDENT Access_Users
+WHERE Match(Simplify_Role, 'Agent');
+
+// ----------------------------------------------------------------
+// Second set— Délégué / Directeur / Agent_MJ: all non-fiscal entities
+// ----------------------------------------------------------------
+Access_all_entities_except_fiscal:
+LOAD
+    ACCESS,
+    USERID
+RESIDENT Access_Users
+WHERE Match(Simplify_Role, 'Admin', 'Director','Delegue');
+
+
+
+left join(Access_all_entities_except_fiscal)  // all these users can see all entities except fiscal
+LOAD
+    ENTITY  as %Section_Access_Entity_2
+RESIDENT Access_EntityRef ;
+// WHERE IsFiscale = 'N';
+
+
+// ----------------------------------------------------------------
+// 3rd set: Agent_ACD / Directeur_ACD: fixed single entity
+// ----------------------------------------------------------------
+Access_Branch3:
+LOAD
+    ACCESS,
+    USERID
+RESIDENT Access_Users
+WHERE  Match(Role_MJGVT, 'Agent_ACD', 'Directeur_ACD');
+
+
+left join(Access_Branch3)  
+LOAD
+    ENTITY  as %Section_Access_Entity_3
+RESIDENT Access_EntityRef 
+WHERE Match(Nom_Entite,'Administration des contributions directes');
+// ----------------------------------------------------------------
+// 4th set — Agent_AED-ADA / Directeur_AED-ADA: fixed 2 entities
+// ----------------------------------------------------------------
+Access_Branch4:
+LOAD ACCESS, 
+     USERID
+RESIDENT Access_Users
+WHERE Match(Role_MJGVT, 'Agent_AED-ADA', 'Directeur_AED-ADA');
+
+left join(Access_Branch4)  
+LOAD
+    ENTITY  as %Section_Access_Entity_4
+RESIDENT Access_EntityRef 
+WHERE Match(Nom_Entite,'Administration de l''enregistrement','Administration des douanes et accises');
+
+// ----------------------------------------------------------------
+// Bring all sets final Section Access table
+// ----------------------------------------------------------------
+Access_Final:
+LOAD DISTINCT 
+    ACCESS,
+    USERID,
+    %Section_Access_Entity_1 as %Section_Access_Entity 
+RESIDENT Access_Agent;
+
+Concatenate (Access_Final) 
+LOAD DISTINCT 
+    ACCESS, 
+    USERID, 
+    %Section_Access_Entity_2 as %Section_Access_Entity  
+RESIDENT Access_all_entities_except_fiscal;
+
+Concatenate (Access_Final) 
+LOAD DISTINCT 
+    ACCESS, 
+    USERID, 
+    %Section_Access_Entity_3 as %Section_Access_Entity  
+RESIDENT Access_Branch3;
+
+Concatenate (Access_Final) 
+LOAD DISTINCT 
+    ACCESS, 
+    USERID, 
+    %Section_Access_Entity_4 as %Section_Access_Entity  
+RESIDENT Access_Branch4;
+
+
+Concatenate(Access_Final)
+Load * INLINE [
+    ACCESS,  USERID,                 %Section_Access_Entity
+    ADMIN,   INTERNAL\SA_SCHEDULER,    *    
+];
+
+
+
+DROP TABLES Access_Users, Access_EntityRef, Access_Agent, Access_all_entities_except_fiscal, Access_Branch3, Access_Branch4;
+
+// SECTION APPLICATION;

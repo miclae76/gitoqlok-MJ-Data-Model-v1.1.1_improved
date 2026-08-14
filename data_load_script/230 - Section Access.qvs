@@ -1,0 +1,88 @@
+///$tab 230 - Section Access
+/*
+La table d'accès est basée sur la table de correspondance utilisateur-entité fournie,
+et non sur la documentation de l'analyste métier.
+  * Les utilisateurs appartenant au groupe d'entités MJ ont accès à toutes les entités, à l'exception de celles du groupe FISC.
+  * Tous les autres utilisateurs n'ont accès qu'aux données des entités auxquelles ils sont rattachés.
+*/
+
+
+
+// Load all users and get their entity group by joining the group field from the entity table
+user_section_access:
+LOAD
+    USR_ENT_FK         as Entity_ID,
+    USR_IAM            as USERID_temp
+FROM [$(vQVDPath_Extract)/USER.qvd]
+(qvd);
+
+left join(user_section_access)
+LOAD
+    ENT_PK              as Entity_ID,
+    ENT_GROUPE          as Ent_Group_temp   
+FROM [$(vQVDPath_Extract)/ENTITE.qvd]
+(qvd);
+
+
+// Users link to entity MJ. they can see every entity except those linked to entity group FISC. Left join to create catesian product
+users_MJ:
+Load Distinct
+   USERID_temp   as USERID_MJ
+Resident user_section_access
+Where Match(Ent_Group_temp, 'MJ');
+
+left join(users_MJ)
+LOAD
+    ENT_PK              as Entity_ID_MJ  
+FROM [$(vQVDPath_Extract)/ENTITE.qvd](qvd)
+Where Not Match(ENT_GROUPE, 'FISC');
+
+// all other users. They can see only data linked to their entities
+users_all_other_users:
+Load Distinct
+   USERID_temp   as USERID_others,
+   Entity_ID     as Entity_ID_others
+Resident user_section_access
+Where Not Match(Ent_Group_temp, 'MJ');
+
+
+// Build section access table. Join both tables by concatenating
+SectionAccess_temp:
+load 
+   USERID_MJ        as USERID_SA,
+   Entity_ID_MJ     as Entity_ID_SA
+Resident users_MJ;
+
+Concatenate(SectionAccess_temp)
+load 
+   USERID_others        as USERID_SA,
+   Entity_ID_others     as Entity_SA
+Resident users_all_other_users;
+
+Drop table user_section_access, users_MJ, users_all_other_users;
+
+
+//finalise access table with all section access fields and their formats
+Section_Access:
+LOAD
+    'USER'                                 as ACCESS,
+    'GOUV\'&Upper(USERID_SA) 			   as USERID,
+    Entity_ID_SA               		       as SA_ENTITY
+Resident SectionAccess_temp;
+
+// add Mica, Priso Maxime to see more data
+Concatenate(Section_Access)
+Load * INLINE [
+    ACCESS,  USERID,                 SA_ENTITY
+    ADMIN,   INTERNAL\SA_SCHEDULER,    *    
+    ADMIN,	 GOUV\CTIE-QLIK-TST-ADM,   *
+    ADMIN,	 GOUV\CTIE-QLIK-QAL-ADM,   *
+    ADMIN,	 GOUV\CTIE-QLIK-PRD-ADM,   *
+    ADMIN,   GOUV\LQI823,              *
+    ADMIN,   GOUV\ZUE334,              *  
+    ADMIN,   GOUV\TVX754,              *  
+];
+    
+Drop table SectionAccess_temp;
+
+Store * from Section_Access into [$(vQVDPath_Transform)/Section_Access.qvd] (qvd);

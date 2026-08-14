@@ -1,0 +1,145 @@
+///$tab 225_Fact_Affaires_by_Period
+// Compute Fact for pending affairs using interval match 
+// YEAR
+TmpObsYear:
+NoConcatenate
+LOAD
+    %PeriodID,
+    Date
+Resident PeriodicSnapshots
+Where PeriodLevel = 'YEAR';
+
+TmpMatchYear:
+IntervalMatch (Date) LOAD "Date de création", %DATE_FIN_EN_COURS Resident AFFAIRE;
+
+
+Left Join (TmpMatchYear)
+LOAD
+    "Date de création",
+    %DATE_FIN_EN_COURS,
+    %key_affaire
+Resident AFFAIRE;
+
+Left Join (TmpMatchYear)
+LOAD
+    Date,
+    %PeriodID
+Resident TmpObsYear;
+
+FactEnCours:
+NoConcatenate
+LOAD DISTINCT
+    %PeriodID,
+    %key_affaire,
+    'EN_COURS' as FactType
+Resident TmpMatchYear
+Where Len(Trim(%PeriodID)) > 0
+  and Len(Trim(%key_affaire)) > 0;
+
+
+DROP Tables TmpObsYear, TmpMatchYear;
+
+
+//Mois
+TmpObsMonth:
+NoConcatenate
+LOAD
+    %PeriodID,
+    Date
+Resident PeriodicSnapshots
+Where PeriodLevel = 'MONTH';
+
+TmpMatchMonth:
+IntervalMatch (Date) LOAD "Date de création", %DATE_FIN_EN_COURS Resident AFFAIRE;
+
+
+Left Join (TmpMatchMonth)
+LOAD
+    "Date de création",
+    %DATE_FIN_EN_COURS,
+    %key_affaire
+Resident AFFAIRE;
+
+Left Join (TmpMatchMonth)
+LOAD
+    Date,
+    %PeriodID
+Resident TmpObsMonth;
+
+Concatenate(FactEnCours)
+LOAD DISTINCT
+    %PeriodID,
+    %key_affaire,
+    'EN_COURS' as FactType
+Resident TmpMatchMonth
+Where Len(Trim(%PeriodID)) > 0   and Len(Trim(%key_affaire)) > 0;
+
+
+DROP Tables TmpObsMonth, TmpMatchMonth;
+
+
+/*
+Compute Fact table for NEW and CLOSED AFFAIRS 
+*/
+
+// NEW - in YEAR
+FactFlux:
+NoConcatenate
+LOAD
+    autonumber('YEAR|' & Year("Date de création")) as %PeriodID,
+    %key_affaire,
+    'INTRODUITE' as FactType
+Resident AFFAIRE
+Where not IsNull("Date de création");
+
+
+//NEW -  in MONTH
+Concatenate(FactFlux)
+LOAD
+    autonumber('MONTH|' & Date(MonthStart("Date de création"), 'YYYY-MM')) as %PeriodID,
+    %key_affaire,
+    'INTRODUITE' as FactType
+Resident AFFAIRE
+Where not IsNull("Date de création");
+
+//CLOSED in YEAR
+Concatenate(FactFlux)
+LOAD
+    autonumber('YEAR|' & Year("Date décision définitif")) as %PeriodID,
+    %key_affaire,
+    'CLOTUREE' as FactType
+Resident AFFAIRE
+Where not IsNull("Date décision définitif");
+
+
+//CLOSED in MONTH
+Concatenate(FactFlux)
+LOAD
+    autonumber('MONTH|' & Date(MonthStart("Date décision définitif"), 'YYYY-MM')) as %PeriodID,
+    %key_affaire,
+    'CLOTUREE' as FactType
+Resident AFFAIRE
+Where not IsNull("Date décision définitif");
+
+
+/*
+MERGE in Single Fact 
+*/
+Fact_Affaires_by_Period:
+NoConcatenate
+LOAD
+    %PeriodID,
+    %key_affaire,
+    FactType
+Resident FactEnCours;
+
+
+Concatenate(Fact_Affaires_by_Period)
+LOAD
+    %PeriodID,
+    %key_affaire,
+    FactType
+Resident FactFlux;
+
+
+DROP Tables FactEnCours, FactFlux;

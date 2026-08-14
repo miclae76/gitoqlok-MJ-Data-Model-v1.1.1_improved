@@ -1,0 +1,39 @@
+///$tab 120 - AFFAIRE
+LET vToday = Floor(Today());
+
+AFFAIRE:
+LOAD
+   *,
+   //if(match("Type de procedure d'affaire",'Procédure en référé','EOI – Référé'),1,0)   as is_ProcRefere;
+   if(match("Type de procedure d'affaire",'Procédure en référé','EOI – Référé'),'Oui','Non') as [Procédures en référé],
+   Date(If(IsNull("Date décision définitif"), $(vToday), "Date décision définitif"-1)) 	as %DATE_FIN_EN_COURS
+;
+LOAD
+    AFF_PK                                                                             as "Affaire ID",
+    AFF_PK                                                                             as %key_affaire,
+    AFF_DOS_FK                                                                         as %key_dossier,
+    AFF_NUM_ROLE                                                                       as "Numéro de rôle",
+    AFF_NUM_ROLE_AFF_EXISTANT                                                          as "Numéro de rôle affaire existant",
+    AFF_QUESTIONS                                                                      as "Questions préjudicielles (Oui/Non)",
+    AFF_DATE_DEC_PROVISOIRE                                                            as "Date décision provisoire",
+    date(Floor(AFF_DATE_DEC_DEFINITIF)) - date(Floor(AFF_CRE_DATE))                    as "Durée traitement d'affaire", 
+    date(Floor(AFF_DATE_DEC_DEFINITIF))                                                as "Date décision définitif",
+    AFF_NUM_DEC_DEFINITIVE                                                             as "Numéro de décision définitive",
+    AFF_AVOCAT_PARTIE_ADVERSE                                                          as "Avocat de la partie adverse",
+    AFF_AVOCAT_PARTIE_ADVERSE_NORM                                                     as "Avocat de la partie adverse normalisé",
+    AFF_USR_CREATEUR_FK                                                                as "Créateur de l'affaire",
+    AFF_USR_EDITEUR_FK                                                                 as "Editeur de l'affaire",
+    AFF_DATE_ECHEANCE                                                                  as "Date de l'échéance",
+    date(Floor(AFF_CRE_DATE))                                                          as "Date de création",
+    AFF_DATE_SUPPRESSION                                                               as "Date de suppression",
+    AFF_PARTIE_INTERVENANTE                                                            as "Partie intervenante (Oui/Non)",
+    ApplyMap('Map_Statut_Affaire', AFF_STATUT, AFF_STATUT)                             as "Status affaire",
+    ApplyMap('Map_Role_Etat', AFF_ROLE_ETAT, AFF_ROLE_ETAT)                            as "Role etat",
+    ApplyMap('Map_Instance_affair', AFF_INSTANCE, AFF_INSTANCE)                        as "Instant d'affaire",
+    ApplyMap('Map_Type_Procedure', AFF_TYPE_PROCEDURE, AFF_TYPE_PROCEDURE)             as "Type de procedure d'affaire",
+    ApplyMap('Map_Decision_Affaire', AFF_DECISION_INSTANCE, AFF_DECISION_INSTANCE)     as "Décision instance d'affaire",
+    ApplyMap('Map_Decision_Affaire', AFF_DECISION_DEFINITIVE, AFF_DECISION_DEFINITIVE) as "Décision definitive d'affaire",
+    AFF_REPRESENTEE_AVOCAT                                                             as "Representee avocate d'affaire",
+    if(isnull(AFF_DATE_DEC_DEFINITIF), 1, 0)                                           as Is_null_date_decision_definitif
+FROM [$(vQVDPath_Extract)/AFFAIRE.qvd] (qvd)
+Where not Match(AFF_STATUT, 'STA_SUPPRIMEE') ;

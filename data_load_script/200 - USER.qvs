@@ -1,0 +1,14 @@
+///$tab 200 - USER
+USER:
+LOAD
+    USR_ACTIF          as "Utilisateur actif",
+    USR_EMAIL          as "Email utilisateur",
+    USR_ENT_FK         as %key_entite,
+    USR_GROUPE         as "Groupe utilisateur",
+    USR_IAM            as "IAM utilisateur",
+    USR_NOM            as "Nom utilisateur",
+    USR_PK             as %key_user,
+    USR_ROLE           as "Rôle utilisateur",
+    USR_ROLE_MJGVT     as "Rôle utilisateur mjgvt"
+FROM [$(vQVDPath_Extract)/USER.qvd]
+(qvd);

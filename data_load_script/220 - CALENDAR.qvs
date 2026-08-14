@@ -1,0 +1,121 @@
+///$tab 220 - CALENDAR
+//Generate master calendar bounds
+TmpBounds:
+LOAD
+    Min("Date de création") as MinDate,
+    $(vToday) as MaxDate
+Resident AFFAIRE;
+
+LET vMinDate = Num(Peek('MinDate', 0, 'TmpBounds'));
+LET vMaxDate = Num(Peek('MaxDate', 0, 'TmpBounds'));
+
+DROP Table TmpBounds;
+
+
+// Periodic snapshots
+/* This table contains:
+- 1 row per year
+- 1 row per month
+
+
+Date is the snapshot date:
+- past year: 31/12
+- current year: Today()
+- past month: last day of the month
+- current month: Today()
+*/
+
+
+PeriodicSnapshots:
+// Level YEAR
+LOAD
+    autonumber('YEAR|' & Year(AddYears(YearStart($(vMinDate)), IterNo() - 1))) as %PeriodID,
+
+    'YEAR' as PeriodLevel,
+
+    Year(AddYears(YearStart($(vMinDate)), IterNo() - 1)) as Année,
+
+    Null() as MoisAnnée,
+
+    Date(RangeMin(
+            floor(YearEnd(AddYears(YearStart($(vMinDate)), IterNo() - 1))),
+            $(vToday)
+    )) as Date,
+
+    Num(YearStart(AddYears(YearStart($(vMinDate)), IterNo() - 1))) as DateSort
+
+AutoGenerate 1
+While YearStart(AddYears(YearStart($(vMinDate)), IterNo() - 1)) <= YearStart($(vMaxDate));
+
+
+// Level MONTH
+Concatenate(PeriodicSnapshots)
+LOAD
+     AUtonumber('MONTH|' & Date(MonthStart(AddMonths(MonthStart($(vMinDate)), IterNo() - 1)), 'YYYY-MM')) as %PeriodID,
+
+    'MONTH' as PeriodLevel,
+
+    Year(AddMonths(MonthStart($(vMinDate)), IterNo() - 1)) 								as Année,
+    text(MonthName(AddMonths(MonthStart($(vMinDate)), IterNo() - 1))) 					as [MoisAnnée],
+
+
+    Date(RangeMin(
+            floor(MonthEnd(AddMonths(MonthStart($(vMinDate)), IterNo() - 1))),
+            $(vToday)
+    )) as Date,
+
+    Num(MonthStart(AddMonths(MonthStart($(vMinDate)), IterNo() - 1))) as DateSort
+
+AutoGenerate 1
+While MonthStart(AddMonths(MonthStart($(vMinDate)), IterNo() - 1)) <= MonthStart($(vMaxDate));
+
+
+/*
+// **** Retrieve Min and Max dates from OrderDate field ****
+min_max: 
+Load 
+   min("Date de création")                               as minDate, 
+   max("Date de création")                               as maxDate 
+Resident AFFAIRE; 
+
+  
+//*** store the values into a variable using the peek function
+let vMinDate = Peek('minDate', 0, 'min_max');
+let vMaxDate = Peek('maxDate', 0, 'min_max');
+
+
+
+//**** Create all Date values starting from the min value and end at the max ****
+TempCalendar:
+LOAD
+    Date($(vMinDate) + IterNo() - 1) as Date
+AutoGenerate 1 
+     While $(vMinDate) + IterNo() -1 <= $(vMaxDate);
+     
+
+//*** use the date field to generate other calendar fields
+CALENDAR: 
+NoConcatenate
+Load Distinct 
+    *, 
+    AutoNumber(MoisAnnée,'PeriodSerial')                        as PeriodSerial_ 
+; 
+Load Distinct 
+    Date                                           as "Date de création",
+    Date(Date)                                     as Date, 
+    Year(Date)                                     as Année, 
+    Month(Date)                                    as Mois, 
+    Num(Month(Date))                               as NumMois, 
+    Week(Date)                                     as Semaine, 
+    WeekDay(Date)                                  as JourSemaine, 
+    Day(Date)                                      as Jour, 
+    'T' & Ceil(Num(Month(Date)) / 3)               as Trimestre, 
+    Date(MonthStart(Date),'MM/YYYY')               as MoisAnnée
+Resident TempCalendar;
+
+
+
+ Drop tables min_max, TempCalendar; 
+ 
+ 
+ */

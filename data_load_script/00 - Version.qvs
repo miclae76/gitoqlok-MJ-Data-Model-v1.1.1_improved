@@ -1,0 +1,17 @@
+///$tab 00 - Version
+//============================================================================== 
+
+// App Name:	Dele.GO Statistiques 
+
+// Author:		Piepezi Priso Mbape 
+
+// Created:		June, 2026 
+
+// Purpose:		Modèle  Statistiques pour les affaires du contentieux administratif 
+//              Donnes du plateforme Dele.GO
+// Modified :	05 June 2026 – Initialization données 
+
+//============================================================================== 
+// V1.0.0 - Déploiement UAT
+// V1.1.0 - Implémentation Table Section Access
+// V1.1.1 - Ajout User techniques CTIE-QLIK-xxx-ADM

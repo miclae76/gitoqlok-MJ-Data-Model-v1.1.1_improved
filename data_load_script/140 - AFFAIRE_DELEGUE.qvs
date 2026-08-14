@@ -1,0 +1,33 @@
+///$tab 140 - AFFAIRE_DELEGUE
+//-------------------------------------------------------------------------------------
+// Initialize the Delegue table with ALL target keys from Affaire table
+//-------------------------------------------------------------------------------------
+Affaire_Delegue_temp:
+LOAD 
+    %key_affaire
+RESIDENT AFFAIRE;
+
+//-------------------------------------------------------------------------------------
+// Left Join the actual delegate data. Missing rows automatically become NULL.
+//-------------------------------------------------------------------------------------
+LEFT JOIN (Affaire_Delegue_temp)
+LOAD
+    ADG_AFF_FK        as %key_affaire,
+    ADG_TYPE          as [Type de délégué temp],
+    ADG_USR_FK        as [Délégué d'affaire usr_fk_temp]
+FROM [$(vQVDPath_Extract)/AFFAIRE_DELEGUE.qvd] (qvd);
+
+//-------------------------------------------------------------------------------------
+// Clean up the table to swap out NULLs with 'NA'
+//-------------------------------------------------------------------------------------
+AFFAIRE_DELEGUE:
+NoConcatenate
+LOAD
+    %key_affaire,
+    If(IsNull([Type de délégué temp]), 'NON RENSEIGNÉ', [Type de délégué temp]) as "Type de délégué",
+//     If(IsNull([Délégué d'affaire usr_fk_temp]), 'Non renseigné', 
+        ApplyMap('Map_User_Name', [Délégué d'affaire usr_fk_temp], 'NON RENSEIGNÉ') as "Délégué d'affaire"
+RESIDENT Affaire_Delegue_temp;
+
+
+DROP TABLES Affaire_Delegue_temp;

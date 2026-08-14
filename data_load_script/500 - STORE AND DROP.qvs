@@ -1,0 +1,15 @@
+///$tab 500 - STORE AND DROP
+// LOOP TO CREATE QVD (WITH DROP) 
+FOR i=0 to NoOfTables()-1 
+    LET vTable = TableName(0); 
+    Store * from $(vTable) into [$(vQVDPath_Transform)/$(vTable).qvd];
+    DROP TABLE $(vTable); 
+    
+    Tables: 
+    LOAD '$(vTable)' as Table AUTOGENERATE 1; 
+NEXT i 
+vTable=null(); i=Null(); 
+  
+
+Store * from Tables into [$(vQVDPath_Transform)/TableList.csv](txt, delimiter is ';');
+DROP TABLE Tables;

@@ -1,0 +1,34 @@
+///$tab 180 - ENTITE
+ENTITE:
+LOAD
+    ENT_PK              as SA_ENTITY,
+    ENT_PK              as %key_entite,
+//     ENT_ENT_MAITRE_FK   as %Key_type_matiere,
+    ENT_NOM             as "Nom Entite",
+    ENT_ACTIVE          as "Entite active",
+    ENT_DELEGUES        as "Entite Delegues",
+    ENT_GROUPE          as "Entite Group"    
+FROM [$(vQVDPath_Extract)/ENTITE.qvd]
+(qvd);
+
+
+//-----------------------------------------------------------------------------------------------------
+// add entity code AD to the entity table. NB: 2 entity in the entite table don't have a code AD. DQ?
+Left join(ENTITE)
+LOAD
+    CAD_ENT_FK       as %key_entite,
+    CAD_CODE         as "Entite Code AD"
+FROM [$(vQVDPath_Extract)/ENTITE_CODE_AD.qvd](qvd);
+
+
+Left join(ENTITE)
+LOAD
+    JDE_DOS_FK                as %key_dossier,
+    JDE_ENT_CONCERNEE_FK      as %key_entite
+
+FROM [$(vQVDPath_Extract)/DOSSIER_ENTITE.qvd]
+(qvd);
+
+
+//     JDE_AVEC_DGVT
+// DOS_TMA_FK

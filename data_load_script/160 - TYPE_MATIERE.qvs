@@ -1,0 +1,14 @@
+///$tab 160 - TYPE_MATIERE
+TYPE_MATIERE:
+LOAD
+    TMA_ACTIVE                  as "Type matière activé ?",
+    TMA_NOM                     as "Type matière",
+    TMA_PK                      as %Key_type_matière,
+    if(TMA_ACTIVE='Y',TMA_NOM)  as "Type matière active"
+FROM [$(vQVDPath_Extract)/TYPE_MATIERE.qvd]
+(qvd);
+
+//     TMA_CRE_DATE,
+//     TMA_CRE_UTIL,
+//     TMA_MAJ_DATE,
+//     TMA_MAJ_UTIL,
