@@ -5,4 +5,3 @@ Created By miclae76(Michael Laenen) at Fri Aug 14 2026 14:42:20 GMT+0200 (Centra
 
 Branch Name|Qlik application
 ---|---
-main|[https://ctie-qliksense-test.intranet.etat.lu/sense/app/79658fb9-6244-4a1b-8258-1844fe9636cc](https://ctie-qliksense-test.intranet.etat.lu/sense/app/79658fb9-6244-4a1b-8258-1844fe9636cc)
